@@ -1,6 +1,8 @@
-# Skill Security Gatekeeper MCP
+<div align="center">
 
-**Enterprise, air-gap-ready security scanner and install-time enforcement layer for AI agent skills and MCP servers.**
+<h1>Skill Security Gatekeeper MCP</h1>
+
+<p><strong>Enterprise, air-gap-ready security scanner and install-time enforcement layer for AI agent skills and MCP servers.</strong></p>
 
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![FastMCP 4.2+](https://img.shields.io/badge/MCP-FastMCP%204.2%2B-blueviolet.svg)](https://github.com/jlowin/fastmcp)
@@ -8,6 +10,8 @@
 [![Air-Gapped Ready](https://img.shields.io/badge/mode-air--gapped%20ready-success.svg)](#air-gapped-docker-sandbox)
 [![Tests](https://img.shields.io/badge/tests-77%20passed-brightgreen.svg)](#red-team-benchmark-results)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](#license)
+
+</div>
 
 AI coding agents routinely install third-party skills (`SKILL.md`, helper scripts, and MCP definitions) from Git repositories or archives without inspecting what is hidden inside. A security check implemented purely as another *prompt/agent skill* can be hijacked by prompt injection. **Skill Security Gatekeeper** executes **outside** the LLM's prompt context as an isolated **FastMCP 4.2+ server and Typer CLI**, enforcing deterministic static analysis, local semantic inspection, cryptographic SHA-256 lockfile pinning, and policy-as-code gating before any skill touches your workspace.
 
