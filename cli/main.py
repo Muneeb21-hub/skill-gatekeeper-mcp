@@ -13,8 +13,9 @@ from rich.panel import Panel
 from rich.table import Table
 
 from core.acquisition import AcquisitionError, PathTraversalError
+from exporters.sarif import export_sarif_json
 from mcp_server.server import (
-    perform_audit_skill,
+    audit_skill_with_report,
     perform_explain_finding,
     perform_install_verified_skill,
     perform_verify_installed_skills,
@@ -31,6 +32,7 @@ console = Console()
 class OutputFormat(StrEnum):
     TABLE = "table"
     JSON = "json"
+    SARIF = "sarif"
 
 
 def _verdict_style(verdict: str) -> str:
@@ -71,28 +73,64 @@ def scan(
     source: Annotated[str, typer.Argument(help="Local path, archive, or GitHub URL to scan.")],
     policy: Annotated[Path | None, typer.Option("--policy", help="Path to policy YAML.")] = None,
     fmt: Annotated[
-        OutputFormat, typer.Option("--format", help="Output format: table or json.")
+        OutputFormat, typer.Option("--format", help="Output format: table, json, or sarif.")
     ] = OutputFormat.TABLE,
+    output: Annotated[
+        Path | None, typer.Option("--output", "-o", help="Write JSON or SARIF output to a file.")
+    ] = None,
     no_semantic: Annotated[
         bool, typer.Option("--no-semantic", help="Skip optional local Ollama semantic judge.")
     ] = False,
 ) -> None:
     """Scan a skill source without installing it."""
     try:
-        result = perform_audit_skill(
+        report, skill_name = audit_skill_with_report(
             source=source,
             policy_path=str(policy) if policy is not None else None,
             enable_semantic=not no_semantic,
         )
     except (AcquisitionError, PathTraversalError, FileNotFoundError) as exc:
-        if fmt == OutputFormat.JSON:
+        if fmt in {OutputFormat.JSON, OutputFormat.SARIF}:
             _emit_json({"error": str(exc), "verdict": "BLOCK", "source": source})
         else:
             console.print(f"[bold red]Error:[/bold red] {exc}")
         raise typer.Exit(code=1) from exc
 
-    if fmt == OutputFormat.JSON:
-        _emit_json(result)
+    result = {
+        "scan_id": report.scan_id,
+        "skill_name": skill_name,
+        "source": source,
+        "root_hash": report.root_hash,
+        "risk_score": report.risk_score,
+        "verdict": report.verdict.value,
+        "semantic_status": report.semantic_status.value,
+        "finding_count": len(report.findings),
+        "summary": report.summary,
+        "findings": [
+            {
+                "rule_id": f.rule_id,
+                "scanner": f.scanner,
+                "severity": f.severity.value,
+                "file_path": f.file_path,
+                "line_number": f.line_number,
+                "title": f.title,
+                "remediation": f.remediation,
+            }
+            for f in report.findings
+        ],
+    }
+
+    if fmt == OutputFormat.SARIF:
+        sarif_text = export_sarif_json(report, output_path=output)
+        if output is None:
+            typer.echo(sarif_text, nl=False)
+    elif fmt == OutputFormat.JSON:
+        rendered = f"{json.dumps(result, indent=2)}\n"
+        if output is not None:
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(rendered, encoding="utf-8")
+        else:
+            typer.echo(rendered, nl=False)
     else:
         v_style = _verdict_style(result["verdict"])
         console.print(

@@ -181,6 +181,22 @@ RULES_CATALOG: dict[str, dict[str, str]] = {
         ),
         "remediation": "Remove covert encoding and outbound Markdown URL exfiltration directives.",
     },
+    "SG-OSV-001": {
+        "rule_id": "SG-OSV-001",
+        "scanner": "osv",
+        "severity": "HIGH / CRITICAL",
+        "title": "Known vulnerable dependency (OSV.dev CVE)",
+        "description": (
+            "A pinned dependency declared in requirements.txt, pyproject.toml, or "
+            "package.json matches a known vulnerability in the OSV.dev advisory database."
+        ),
+        "attack_vector": (
+            "Supply-chain exploitation via known CVEs in third-party Python or npm packages."
+        ),
+        "remediation": (
+            "Upgrade the affected dependency to a patched version and re-run the security scan."
+        ),
+    },
     "SG-SYS-001": {
         "rule_id": "SG-SYS-001",
         "scanner": "system",

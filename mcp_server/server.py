@@ -23,6 +23,7 @@ from engine.pipeline import scan_skill_directory
 from engine.policy import load_policy
 from engine.rules_catalog import explain_rule
 from engine.semantic.ollama_judge import OllamaSemanticJudge
+from engine.supply_chain.osv_client import OsvClient
 
 # Configure logger exclusively on stderr so stdio JSON-RPC framing is never corrupted.
 logger = logging.getLogger("skill_gatekeeper.mcp")
@@ -59,14 +60,15 @@ def _compact_findings(report: ScanReport, limit: int = 25) -> list[dict[str, Any
     ]
 
 
-def perform_audit_skill(
+def audit_skill_with_report(
     source: str,
     policy_path: str | None = None,
     *,
     enable_semantic: bool = True,
     semantic_judge: OllamaSemanticJudge | None = None,
-) -> dict[str, Any]:
-    """Acquire and scan a skill source, recording the result in the JSONL audit log."""
+    osv_client: OsvClient | None = None,
+) -> tuple[ScanReport, str]:
+    """Acquire and scan a skill source, recording the audit log and returning the full report."""
     policy = load_policy(policy_path)
     with acquire_skill(source, policy=policy) as acquired:
         report = scan_skill_directory(
@@ -75,6 +77,7 @@ def perform_audit_skill(
             source=source,
             enable_semantic=enable_semantic,
             semantic_judge=semantic_judge,
+            osv_client=osv_client,
         )
         skill_name = acquired.skill_name
 
@@ -91,6 +94,25 @@ def perform_audit_skill(
             "semantic_status": report.semantic_status.value,
             "finding_count": len(report.findings),
         },
+    )
+    return report, skill_name
+
+
+def perform_audit_skill(
+    source: str,
+    policy_path: str | None = None,
+    *,
+    enable_semantic: bool = True,
+    semantic_judge: OllamaSemanticJudge | None = None,
+    osv_client: OsvClient | None = None,
+) -> dict[str, Any]:
+    """Acquire and scan a skill source, returning a compact LLM-friendly summary dict."""
+    report, skill_name = audit_skill_with_report(
+        source=source,
+        policy_path=policy_path,
+        enable_semantic=enable_semantic,
+        semantic_judge=semantic_judge,
+        osv_client=osv_client,
     )
 
     return {

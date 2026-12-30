@@ -19,6 +19,7 @@ from engine.static import (
     walk_skill_files,
 )
 from engine.static.base import sort_findings
+from engine.supply_chain.osv_client import OsvClient
 
 
 def scan_skill_directory(
@@ -28,6 +29,7 @@ def scan_skill_directory(
     *,
     enable_semantic: bool = True,
     semantic_judge: OllamaSemanticJudge | None = None,
+    osv_client: OsvClient | None = None,
 ) -> ScanReport:
     """Orchestrate deterministic static analysis, optional local semantic judging, and scoring."""
     target_path = Path(target_dir)
@@ -55,7 +57,15 @@ def scan_skill_directory(
         semantic_status = SemanticStatus.SKIPPED
         semantic_findings = []
 
-    all_findings = sort_findings([*system_findings, *static_findings, *semantic_findings])
+    if effective_policy.air_gapped:
+        osv_findings = []
+    else:
+        supply_chain_client = osv_client if osv_client is not None else OsvClient()
+        osv_findings = supply_chain_client.scan_files(scanned_files, air_gapped=False)
+
+    all_findings = sort_findings(
+        [*system_findings, *static_findings, *semantic_findings, *osv_findings]
+    )
     risk_score = calculate_risk_score(all_findings)
     verdict = evaluate_policy(
         findings=all_findings,
