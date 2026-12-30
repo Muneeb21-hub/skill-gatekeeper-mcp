@@ -1,0 +1,38 @@
+# Skill Security Gatekeeper — Enterprise Default Policy
+# Validated against core.schemas.PolicyConfig (see docs/SCHEMA.md)
+
+# Maximum allowed risk score (0–100) for automatic installation.
+# Scores 0–20 = ALLOW, 21–49 = WARN, 50–100 = BLOCK
+max_risk_score: 20
+
+# Immediately BLOCK installation if any single CRITICAL finding is detected,
+# regardless of the total risk score.
+block_on_critical: true
+
+# If true, flag and block any skill containing outbound network calls
+# (requests, httpx, urllib, socket, curl, wget) unless explicitly allowlisted.
+block_network_calls: false
+
+# If true, allows calling install_verified_skill(..., force=True) to bypass
+# a BLOCK verdict. All overrides are permanently recorded in the audit log.
+allow_force_override: false
+
+# If true, treat an unreachable or inconclusive local Ollama semantic judge
+# as a BLOCK verdict instead of falling back to static-only results.
+fail_closed_on_semantic_error: false
+
+# Air-gapped enterprise mode: disables optional outbound OSV.dev CVE lookups
+# and restricts all scanning to local deterministic + local Ollama execution.
+air_gapped: true
+
+# Optional allowlist of trusted source domains (empty list = allow any source
+# that passes the security scan).
+allowed_domains: []
+  # - "github.com/my-enterprise-org"
+  # - "gitlab.internal.corp"
+
+# Skip scanning individual files larger than 5 MB (5,242,880 bytes).
+max_file_size_bytes: 5242880
+
+# Path to the append-only JSONL compliance audit log.
+audit_log_path: ".skill-gatekeeper-audit.jsonl"
