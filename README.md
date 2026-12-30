@@ -210,7 +210,7 @@ The FastMCP server runs over `stdio` and exposes exactly 4 tools:
 | `verify_installed_skills` | `(skills_dir, lockfile_path="skill-lock.json")` | Re-hashes all installed skills against `skill-lock.json` and reports tamper drift (`MODIFIED`, `ADDED_UNTRACKED_FILE`, `MISSING`). |
 | `explain_finding` | `(rule_id)` | Returns severity, description, attack vector, and remediation steps for any `SG-*` rule ID. |
 
-Add to your MCP client configuration (e.g., `~/.gemini/config/mcp_config.json` for Google Antigravity, Claude Desktop, or Cursor):
+Add the server to your MCP client's configuration (works with any stdio-compatible MCP host such as Claude Desktop, Claude Code, Cursor, VS Code, Windsurf, Zed, or custom MCP agents):
 
 ```json
 {
@@ -227,6 +227,12 @@ Add to your MCP client configuration (e.g., `~/.gemini/config/mcp_config.json` f
     }
   }
 }
+```
+
+Or launch the `stdio` server directly from any MCP host:
+
+```bash
+uv run --no-sync skill-gatekeeper-mcp
 ```
 
 ---
