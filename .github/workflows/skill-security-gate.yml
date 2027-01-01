@@ -44,10 +44,13 @@ jobs:
       - name: Run skill-gatekeeper scan (SARIF 2.1.0)
         id: gatekeeper
         shell: bash
+        env:
+          SCAN_TARGET: ${{ github.event_name == 'workflow_call' && (inputs.skill_path || '.') || 'tests/fixtures/benign' }}
+          POLICY_PATH: ${{ inputs.policy_path || 'policy.example.yaml' }}
         run: |
           set +e
-          uv run skill-gatekeeper scan "${{ inputs.skill_path || '.' }}" \
-            --policy "${{ inputs.policy_path || 'policy.example.yaml' }}" \
+          uv run skill-gatekeeper scan "${SCAN_TARGET}" \
+            --policy "${POLICY_PATH}" \
             --no-semantic \
             --format sarif \
             --output skill-gatekeeper.sarif
@@ -64,6 +67,10 @@ jobs:
 
       - name: Enforce BLOCK verdict
         if: steps.gatekeeper.outputs.exit_code != '0'
+        shell: bash
         run: |
+          if [ -f skill-gatekeeper.sarif ]; then
+            uv run python -c "import json; d = json.load(open('skill-gatekeeper.sarif', encoding='utf-8')); [print(f\"{r['ruleId']} [{r['level']}] {r['locations'][0]['physicalLocation']['artifactLocation']['uri']}:{r['locations'][0]['physicalLocation']['region']['startLine']} - {r['message']['text']}\") for r in d['runs'][0]['results'][:20]]"
+          fi
           echo "::error::Skill Security Gatekeeper returned BLOCK (exit code ${{ steps.gatekeeper.outputs.exit_code }})."
           exit 1
